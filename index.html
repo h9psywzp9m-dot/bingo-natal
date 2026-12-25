@@ -82,13 +82,29 @@
     .history-title strong { font-size: 12px; }
     .history-title span { color: var(--muted); font-size: 11px; }
     .history-list { display: flex; min-height: 34px; flex-wrap: wrap; gap: 7px; }
-    .history-ball { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--green-dark); font-size: 11px; font-weight: 750; }
+    .history-ball { display: grid; min-width: 42px; height: 34px; padding: 0 6px; place-items: center; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: var(--green-dark); font-size: 11px; font-weight: 750; }
     .history-ball.latest { border-color: var(--red); background: #fff3f0; color: var(--red); }
 
-    .winners-panel { padding: 28px 26px 22px; }
+    .side-panel { padding: 24px 24px 22px; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .card-head h2 { margin: 0; font-size: 15px; font-weight: 750; }
+    .card-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
     .text-button { padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--green); cursor: pointer; font-size: 11px; font-weight: 750; white-space: nowrap; }
     .text-button:hover { border-color: #b7c8bb; background: #f5f8f4; }
-    .winners { margin-top: 0; padding-top: 0; }
+    .ticket { margin-top: 18px; overflow: hidden; border: 1px solid #e8dfcb; border-radius: 14px; background: #fffdf7; }
+    .ticket-banner { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--green); color: white; }
+    .ticket-banner strong { font-family: Georgia, "Times New Roman", serif; font-size: 18px; letter-spacing: .13em; }
+    .ticket-banner span { color: #e6d5aa; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 9px; }
+    .grid-head, .cell { display: grid; aspect-ratio: 1.08; place-items: center; border-radius: 8px; }
+    .grid-head { color: var(--red); font-size: 12px; font-weight: 850; }
+    .cell { border: 1px solid #ece9df; background: #fff; font-size: clamp(14px, 2.4vw, 18px); font-weight: 700; transition: .18s ease; }
+    .cell.marked { border-color: #b8d5be; background: #e6f3e8; color: var(--green); }
+    .cell.free { border-color: #eddfbd; background: #f8f0da; color: #977332; font-size: 10px; }
+    .ticket-footer { display: flex; justify-content: space-between; padding: 0 13px 10px; color: var(--muted); font-size: 10px; }
+    .card-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 11px; color: var(--muted); font-size: 11px; }
+    .card-status.complete { color: var(--green); font-weight: 800; }
+    .winners { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
     .winners-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .winners-heading h3 { margin: 0; font-size: 15px; }
     .winners-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
@@ -113,7 +129,7 @@
       .topbar { margin-bottom: 34px; }
       .layout { grid-template-columns: 1fr; gap: 15px; }
       .draw-panel { min-height: 560px; padding: 23px 20px 20px; }
-      .winners-panel { padding: 23px 20px 19px; }
+      .side-panel { padding: 20px; }
       .wheel-wrap { width: min(270px, 70vw); }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -166,8 +182,20 @@
         </div>
       </section>
 
-      <section class="panel winners-panel" aria-labelledby="winners-title">
-        <div class="winners">
+      <section class="panel side-panel" aria-label="Cartela e ganhadores">
+        <section class="card-panel" aria-labelledby="card-title">
+          <div class="card-head">
+            <div><h2 id="card-title">Sua cartela</h2><p>Os números chamados ficam marcados automaticamente.</p></div>
+            <button class="text-button" id="new-card" type="button">Nova cartela</button>
+          </div>
+          <div class="ticket" aria-label="Cartela de bingo">
+            <div class="ticket-banner"><strong>BINGO</strong><span>Cartela cheia</span></div>
+            <div class="grid" id="card-grid" role="grid" aria-label="Cartela BINGO 5 por 5"></div>
+            <div class="ticket-footer"><span id="ticket-id">CARTELA Nº 0001</span><span>Boa sorte!</span></div>
+          </div>
+          <div class="card-status" id="card-status"><span id="marked-count">0 de 24 números marcados</span><span id="card-result"></span></div>
+        </section>
+        <section class="winners" aria-labelledby="winners-title">
           <div class="winners-heading">
             <div><h3 id="winners-title">Ganhadores</h3><p>Adicione os nomes na ordem em que ganharam.</p></div>
             <span class="winner-count" id="winner-count" aria-label="Total de ganhadores">0</span>
@@ -179,7 +207,7 @@
           </form>
           <p class="winner-message" id="winner-message" aria-live="polite"></p>
           <ol class="winner-list" id="winner-list" aria-label="Lista de ganhadores"></ol>
-        </div>
+        </section>
       </section>
     </div>
     <p class="bottom-note">Feito com carinho para deixar seu Natal ainda mais divertido ✨</p>
@@ -209,6 +237,32 @@
         return Math.floor(Math.random() * (max - min + 1)) + min;
       }
 
+      function makeCard() {
+        const card = columns.map(({ min, max }) => {
+          const values = [];
+          while (values.length < 5) {
+            const value = randomInt(min, max);
+            if (!values.includes(value)) values.push(value);
+          }
+          return values.sort((a, b) => a - b);
+        });
+        card[2][2] = "★";
+        return card;
+      }
+
+      function validCard(card) {
+        return Array.isArray(card) && card.length === 5 && card.every((column, col) => {
+          if (!Array.isArray(column) || column.length !== 5) return false;
+          const numbers = column.filter((value) => value !== "★");
+          const expectedNumbers = col === 2 ? 4 : 5;
+          return numbers.length === expectedNumbers
+            && new Set(numbers).size === numbers.length
+            && column.every((value, row) => value === "★"
+              ? col === 2 && row === 2
+              : Number.isInteger(value) && value >= columns[col].min && value <= columns[col].max);
+        });
+      }
+
       function validState(value) {
         return value && Array.isArray(value.draws)
           && value.draws.every((n) => Number.isInteger(n) && n >= 1 && n <= 75)
@@ -218,16 +272,22 @@
       function loadState() {
         try {
           const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-          if (validState(saved)) return { draws: saved.draws };
+          if (validState(saved)) {
+            return {
+              draws: saved.draws,
+              card: validCard(saved.card) ? saved.card : makeCard(),
+              ticket: Number.isInteger(saved.ticket) ? saved.ticket : randomInt(1000, 9999)
+            };
+          }
         } catch (error) {
           $("save-status").textContent = "Não foi possível carregar o salvamento";
         }
-        return { draws: [] };
+        return { draws: [], card: makeCard(), ticket: randomInt(1000, 9999) };
       }
 
       function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ draws: state.draws }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           $("save-status").textContent = "Salvo neste aparelho";
         } catch (error) {
           $("save-status").textContent = "Não foi possível salvar";
@@ -287,13 +347,50 @@
         return columns.find(({ min, max }) => number >= min && number <= max).letter;
       }
 
+      function renderCard() {
+        const grid = $("card-grid");
+        grid.replaceChildren();
+        columns.forEach(({ letter }) => {
+          const heading = document.createElement("div");
+          heading.className = "grid-head";
+          heading.setAttribute("role", "columnheader");
+          heading.textContent = letter;
+          grid.append(heading);
+        });
+        for (let row = 0; row < 5; row++) {
+          for (let col = 0; col < 5; col++) {
+            const value = state.card[col][row];
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.setAttribute("role", "gridcell");
+            if (value === "★") {
+              cell.classList.add("free");
+              cell.textContent = "LIVRE";
+              cell.setAttribute("aria-label", "Espaço livre");
+            } else {
+              const isMarked = state.draws.includes(value);
+              if (isMarked) cell.classList.add("marked");
+              cell.textContent = value;
+              cell.setAttribute("aria-label", `${letterFor(value)} ${value}${isMarked ? ", marcado" : ""}`);
+            }
+            grid.append(cell);
+          }
+        }
+        $("ticket-id").textContent = `CARTELA Nº ${String(state.ticket).padStart(4, "0")}`;
+        const marked = state.card.flat().filter((value) => value !== "★" && state.draws.includes(value)).length;
+        const complete = marked === 24;
+        $("marked-count").textContent = `${marked} de 24 números marcados`;
+        $("card-result").textContent = complete ? "CARTELA COMPLETA!" : "";
+        $("card-status").classList.toggle("complete", complete);
+      }
+
       function renderHistory() {
         const list = $("history-list");
         list.replaceChildren();
         [...state.draws].reverse().forEach((number, index) => {
           const chip = document.createElement("span");
           chip.className = `history-ball${index === 0 ? " latest" : ""}`;
-          chip.textContent = `${letterFor(number)}${number}`;
+          chip.textContent = `${letterFor(number)} ${number}`;
           chip.title = `${letterFor(number)} ${number}`;
           list.append(chip);
         });
@@ -307,6 +404,7 @@
         $("ball-letter").textContent = last ? letterFor(last) : "BINGO";
         $("ball-number").textContent = last ?? "—";
         if (last) $("draw-hint").textContent = `Número sorteado: ${letterFor(last)} ${last}`;
+        renderCard();
         renderHistory();
       }
 
@@ -385,6 +483,12 @@
         state.draws = [];
         saveState();
         renderCurrent();
+      });
+      $("new-card").addEventListener("click", () => {
+        state.card = makeCard();
+        state.ticket = randomInt(1000, 9999);
+        saveState();
+        renderCard();
       });
       $("winner-form").addEventListener("submit", (event) => {
         event.preventDefault();
