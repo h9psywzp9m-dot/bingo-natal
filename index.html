@@ -104,6 +104,24 @@
     .new-card { color: var(--red); font-weight: 700; }
     .saved-note { display: flex; gap: 9px; margin-top: 19px; padding: 12px; border-radius: 11px; background: #f3f6f0; color: #617267; font-size: 11px; line-height: 1.45; }
     .saved-note span:first-child { font-size: 15px; }
+    .winners { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .winners-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .winners-heading h3 { margin: 0; font-size: 13px; }
+    .winners-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .winner-count { display: grid; min-width: 27px; height: 27px; padding: 0 7px; place-items: center; border-radius: 50%; background: #f8f0da; color: #977332; font-size: 11px; font-weight: 750; }
+    .winner-form { display: flex; gap: 8px; margin-top: 12px; }
+    .winner-form input { min-width: 0; flex: 1; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; }
+    .winner-form input:focus-visible { outline: 3px solid rgba(215,173,91,.45); outline-offset: 1px; }
+    .winner-form button { padding: 9px 12px; border: 0; border-radius: 9px; background: var(--green); color: #fff; cursor: pointer; font-size: 11px; font-weight: 750; white-space: nowrap; }
+    .winner-form button:hover { background: var(--green-dark); }
+    .winner-message { min-height: 15px; margin: 7px 0 0; color: var(--muted); font-size: 10px; }
+    .winner-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .winner-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .winner-place { color: var(--red); font-size: 11px; font-weight: 800; }
+    .winner-name { min-width: 0; flex: 1; overflow-wrap: anywhere; font-size: 12px; font-weight: 650; }
+    .winner-remove { padding: 4px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 10px; }
+    .winner-remove:hover { background: #fff3f0; color: var(--red); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .bottom-note { margin: 24px 0 0; color: #8a928b; font-size: 11px; text-align: center; }
 
     @media (max-width: 780px) {
@@ -171,6 +189,19 @@
         </div>
         <div class="card-status"><span id="marked-count">0 números marcados</span><span class="new-card">✦ Cartela da sorte</span></div>
         <div class="saved-note"><span aria-hidden="true">🔒</span><span>Sua cartela e o histórico ficam salvos automaticamente neste aparelho. Volte quando quiser para continuar.</span></div>
+        <section class="winners" aria-labelledby="winners-title">
+          <div class="winners-heading">
+            <div><h3 id="winners-title">Ganhadores</h3><p>Adicione os nomes na ordem em que ganharam.</p></div>
+            <span class="winner-count" id="winner-count" aria-label="Total de ganhadores">0</span>
+          </div>
+          <form class="winner-form" id="winner-form">
+            <label class="sr-only" for="winner-name">Nome de quem ganhou</label>
+            <input id="winner-name" name="winner" type="text" maxlength="50" autocomplete="off" placeholder="Nome de quem ganhou" required>
+            <button type="submit">Adicionar</button>
+          </form>
+          <p class="winner-message" id="winner-message" aria-live="polite"></p>
+          <ol class="winner-list" id="winner-list" aria-label="Lista de ganhadores"></ol>
+        </section>
       </section>
     </div>
     <p class="bottom-note">Feito com carinho para deixar seu Natal ainda mais divertido ✨</p>
@@ -179,6 +210,7 @@
   <script>
     (() => {
       const STORAGE_KEY = "bingo-de-natal-v1";
+      const WINNERS_KEY = "bingo-de-natal-winners-v1";
       const columns = [
         { letter: "B", min: 1, max: 15 },
         { letter: "I", min: 16, max: 30 },
@@ -191,6 +223,7 @@
       const cardGrid = $("card-grid");
       const called = [];
       let state = loadState();
+      let winners = loadWinners();
       let spinning = false;
       let rotation = 0;
 
@@ -236,6 +269,55 @@
         } catch (error) {
           $("save-status").textContent = "Não foi possível salvar";
         }
+      }
+
+      function loadWinners() {
+        try {
+          const saved = localStorage.getItem(WINNERS_KEY);
+          if (saved === null) return [];
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed) || parsed.some((name) => typeof name !== "string" || !name.trim() || name.length > 50)) {
+            throw new Error("A lista salva de ganhadores está inválida.");
+          }
+          return parsed;
+        } catch (error) {
+          $("winner-message").textContent = "Não foi possível carregar a lista de ganhadores.";
+          return [];
+        }
+      }
+
+      function saveWinners() {
+        try {
+          localStorage.setItem(WINNERS_KEY, JSON.stringify(winners));
+          return true;
+        } catch (error) {
+          $("winner-message").textContent = "Não foi possível salvar os ganhadores neste aparelho.";
+          return false;
+        }
+      }
+
+      function renderWinners() {
+        const list = $("winner-list");
+        list.replaceChildren();
+        winners.forEach((name, index) => {
+          const item = document.createElement("li");
+          item.className = "winner-item";
+          const place = document.createElement("span");
+          place.className = "winner-place";
+          place.textContent = `${index + 1}º`;
+          const winnerName = document.createElement("span");
+          winnerName.className = "winner-name";
+          winnerName.textContent = name;
+          const remove = document.createElement("button");
+          remove.className = "winner-remove";
+          remove.type = "button";
+          remove.dataset.index = index;
+          remove.setAttribute("aria-label", `Remover ${name} da lista`);
+          remove.textContent = "Remover";
+          item.append(place, winnerName, remove);
+          list.append(item);
+        });
+        $("winner-count").textContent = winners.length;
       }
 
       function letterFor(number) {
@@ -329,7 +411,33 @@
         saveState();
         renderCurrent();
       });
+      $("winner-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = $("winner-name").value.trim();
+        if (!name) {
+          $("winner-message").textContent = "Digite o nome de quem ganhou.";
+          $("winner-name").focus();
+          return;
+        }
+        winners.push(name);
+        const saved = saveWinners();
+        renderWinners();
+        if (saved) $("winner-message").textContent = `${name} foi adicionado à lista.`;
+        $("winner-form").reset();
+        $("winner-name").focus();
+      });
+      $("winner-list").addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-index]");
+        if (!button) return;
+        const index = Number(button.dataset.index);
+        if (!Number.isInteger(index) || index < 0 || index >= winners.length) return;
+        const [removed] = winners.splice(index, 1);
+        const saved = saveWinners();
+        renderWinners();
+        if (saved) $("winner-message").textContent = `${removed} foi removido da lista.`;
+      });
       renderCurrent();
+      renderWinners();
       saveState();
     })();
   </script>
